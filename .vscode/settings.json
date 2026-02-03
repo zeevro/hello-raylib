@@ -1,0 +1,8 @@
+{
+    "files.exclude": {
+        "*.d": true,
+        "*.o": true,
+        "hello": true,
+    },
+    "C_Cpp.clang_format_fallbackStyle": "LLVM"
+}

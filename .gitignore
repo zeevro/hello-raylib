@@ -1,0 +1,4 @@
+*.o
+*.d
+/web
+/hello-raylib
