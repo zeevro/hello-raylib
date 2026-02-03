@@ -1,0 +1,54 @@
+name: Build & publish WASM game
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-html:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Checkout raylib
+        uses: actions/checkout@v6
+        with:
+          repository: raysan5/raylib
+          ref: "5.5"
+          path: raylib
+
+      - name: Install CMake
+        run: sudo apt-get update && sudo apt-get install -y cmake
+
+      - name: Setup emsdk (emscripten)
+        uses: mymindstorm/setup-emsdk@v14
+
+      - name: Build and install raylib
+        run: emcmake cmake -B build -DPLATFORM=Web -DBUILD_EXAMPLES=no && emmake make -C build -j$(nproc) && emmake make -C build install
+        working-directory: raylib
+
+      - name: Build game
+        run: emcmake cmake -B build -DPLATFORM=Web && emmake make -C build -j$(nproc)
+
+      - name: Organize files for website
+        run: |
+          mkdir _site
+          cp build/hello-raylib.* _site/
+          mv _site/hello-raylib.html _site/index.html
+
+      - name: Upload pages artifact
+        uses: actions/upload-pages-artifact@v3
+
+  deploy-html:
+    needs: [build-html]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
